@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>收款页 - 请使用微信或支付宝扫码</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:#f5f7fb;color:#222}
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+  .card{width:360px;border-radius:12px;background:#fff;padding:18px;text-align:center;box-shadow:0 18px 36px rgba(12,20,30,.06)}
+  .logo{width:72px;height:72px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:#fafafa;margin:0 auto;font-weight:700}
+  .merchant{font-weight:700;margin-top:10px}
+  .amount{color:#e84a4a;font-weight:700;margin-top:6px}
+  .desc{color:#666;margin-top:8px;font-size:14px}
+  .qrwrap{display:flex;gap:10px;justify-content:center;margin-top:12px}
+  .qr{width:140px;height:140px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center}
+  .qr img{max-width:128px;max-height:128px}
+  .btns{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  .btn{padding:8px 12px;border-radius:8px;border:0;background:#1e88e5;color:#fff;cursor:pointer}
+  .small{font-size:12px;color:#999;margin-top:10px}
+  @media (max-width:420px){.card{width:92vw}.qr{width:120px;height:120px}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div id="logo" class="logo">店</div>
+      <div id="merchant" class="merchant">示例商户</div>
+      <div id="amount" class="amount" style="display:none"></div>
+      <div id="desc" class="desc">请使用微信或支付宝扫码付款</div>
+
+      <div class="qrwrap">
+        <div id="wxBlock" class="qr" style="display:none"><img id="wxImg" src="" alt="微信二维码"></div>
+        <div id="aliBlock" class="qr" style="display:none"><img id="aliImg" src="" alt="支付宝二维码"></div>
+      </div>
+
+      <div class="btns">
+        <button id="btnWx" class="btn" style="background:#1aad19;display:none">在微信中打开</button>
+        <button id="btnAli" class="btn" style="display:none">在支付宝中打开</button>
+      </div>
+
+      <div class="small">若不能自动跳转，请使用对应 App 扫描上方二维码完成付款</div>
+    </div>
+  </div>
+
+<script>
+/*
+  使用说明：
+  - 将本文件命名为 index.html 并放到仓库根目录。
+  - 可在同一目录上传（可选）：
+      wx.png   （微信收款码图片） 
+      ali.png  （支付宝收款码图片）
+      logo.png （商户 logo）
+  - 页面会自动尝试加载 wx.png / ali.png 并显示，若提供唤起 URI（下面 ALI_URI），
+    在对应 App 内打开页面时会尝试跳转到该 URI（作为优先行为）。
+*/
+
+const WX_URI = ""; // 留空表示没有预填微信唤起链接（若有 weixin://... 请替换）
+const ALI_URI = "https://qr.alipay.com/fkx182793urfdsj4oi1d"; // 你提供的正确支付宝链接（已修正）
+
+// 显示默认商户/金额（需要修改可直接在 index.html 编辑）
+const MERCHANT = "示例商户";
+const AMOUNT = ""; // 例如 "¥88.00"
+
+document.getElementById('merchant').textContent = MERCHANT;
+if (AMOUNT) {
+  const a = document.getElementById('amount'); a.textContent = AMOUNT; a.style.display='block';
+}
+
+// 若上传 logo.png，则优先显示 logo.png，否则保持文字徽标
+(function tryLoadLogo(){
+  const img = new Image();
+  img.onload = ()=> {
+    const logoEl = document.getElementById('logo');
+    logoEl.textContent = '';
+    img.style.width = '72px'; img.style.height = '72px'; img.style.borderRadius = '12px';
+    logoEl.appendChild(img);
+  };
+  img.onerror = ()=>{ /* no logo file, keep text */ };
+  img.src = 'logo.png';
+})();
+
+function tryLoadImg(filename, imgId, blockId, btnId) {
+  const img = new Image();
+  img.onload = ()=> {
+    document.getElementById(imgId).src = filename;
+    document.getElementById(blockId).style.display = 'flex';
+    document.getElementById(btnId).style.display = 'inline-block';
+  };
+  img.onerror = ()=>{ /* not found */ };
+  img.src = filename;
+}
+
+// 尝试加载本目录下的图片（wx.png, ali.png）
+tryLoadImg('wx.png', 'wxImg', 'wxBlock', 'btnWx');
+tryLoadImg('ali.png', 'aliImg', 'aliBlock', 'btnAli');
+
+// 点击按钮尝试唤起对应 URI（若填写）
+document.getElementById('btnWx').addEventListener('click', ()=> {
+  if (WX_URI) location.href = WX_URI;
+  else alert('未设置微信 URI；请在微信中直接长按上方二维码完成付款。');
+});
+document.getElementById('btnAli').addEventListener('click', ()=> {
+  if (ALI_URI) location.href = ALI_URI;
+  else alert('未设置支付宝 URI；请在支付宝中直接长按上方二维码完成付款。');
+});
+
+// 自动判断 UA：在微信或支付宝内打开时优先尝试唤起对应 URI（若有）
+const ua = navigator.userAgent || "";
+const isWeChat = /MicroMessenger/i.test(ua);
+const isAlipay = /AlipayClient|Alipay/i.test(ua);
+window.addEventListener('DOMContentLoaded', ()=>{
+  if (isWeChat && WX_URI) {
+    location.href = WX_URI;
+  } else if (isAlipay && ALI_URI) {
+    location.href = ALI_URI;
+  } else {
+    // 普通浏览器：展示二维码（如果已上传）
+  }
+});
+</script>
+</body>
+</html>
